@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.souhardyadas32006_cloud.twa",
+    "sha256_cert_fingerprints": ["B0:46:A9:FE:65:6C:A8:EE:E2:F4:21:AD:24:1B:EB:B5:E8:C8:BB:BC:F5:AE:B9:24:2D:8C:82:40:1D:42:4F:82"]
+  }
+}]
