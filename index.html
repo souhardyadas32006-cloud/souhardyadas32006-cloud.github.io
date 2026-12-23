@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#14503c">
+<meta name="theme-color" content="#fbfcf7">
 <title>Lotus Draw home</title>
 <meta name="claude:search" content="The home screen of Lotus Draw, a picker for what to eat or do. A water lily themed app start page with a button to start a jar.">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -95,7 +95,7 @@ let mine=[];
 try{localStorage.removeItem('lotus');mine=JSON.parse(localStorage.getItem('lotusMine'))||[]}catch(e){}
 function keepMine(){try{localStorage.setItem('lotusMine',JSON.stringify(mine))}catch(e){}}
 function save(){if(col)return;try{localStorage.setItem('lotus',JSON.stringify(chits))}catch(e){}}
-let col=null,items=[],lastMine=false;
+let col=null,items=[],lastMine=false,myCatch=true,seen=null,mineEv=new Set();
 const fail=()=>{$('count').textContent='Couldn’t sync. Check your internet and reopen.'};
 function addChit(v,own=true){
  if(!col){chits.push(v);save();return}
@@ -121,13 +121,20 @@ const dbReady=(async()=>{
  await firebase.auth().signInAnonymously();
  return firebase.firestore();
 })().catch(e=>{console.error(e);return null});
+function play(e){
+ const mine=mineEv.has(e.id),f=fishes.find(f=>f.text===e.text&&f.mode=='swim')||fishes.find(f=>f.text===e.text);
+ if($('bowl').hidden||!f){$('pick').textContent=(mine?'You':'Friend')+' caught: '+e.text;return}
+ if(busy)return;f.mode='swim';myCatch=mine;startDraw(f);
+}
 async function openSession(c,joining){
  const db=await dbReady;
  if(!db){$('msg').textContent='Couldn’t connect. Check your internet and reopen.';return}
  if(stop){stop();stop=null}
- col=null;items=[];chits=[];fishes=[];outFish=null;lastOut='';$('pick').textContent='';$('putback').hidden=true;$('msg').textContent='';
+ col=null;seen=null;items=[];chits=[];fishes=[];outFish=null;lastOut='';$('pick').textContent='';$('putback').hidden=true;$('msg').textContent='';
  code=db?c:'';render();
- if(db){col=db.collection('rooms/'+c+'/chits');stop=col.orderBy('at').onSnapshot(q=>{items=q.docs.map(d=>({id:d.id,text:String(d.data().text||'').slice(0,120)}));apply()},fail)}
+ if(db){col=db.collection('rooms/'+c+'/chits');stop=col.orderBy('at').onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,c:d.data().c,text:String(d.data().text||'').slice(0,120)}));
+ items=all.filter(x=>!x.c);apply();
+ const ev=all.filter(x=>x.c);if(seen)ev.filter(x=>!seen.has(x.id)).forEach(play);seen=new Set(ev.map(x=>x.id))},fail)}
  location.hash='jar';
 }
 const VIEWS=['home','jar','bowl'];
@@ -199,15 +206,17 @@ function scene(){
 function beginExit(f,instant){f.mode='exit';f.et=instant?9:0;f.x0=f.x;f.y0=f.y;f.s=1;f.dir=CX>=f.x?1:-1}
 function land(f){
  fishes=fishes.filter(x=>x!==f);
- const k=chits.indexOf(f.text);lastMine=!!items[k]&&mine.includes(items[k].id);removeAt(k);render2();
+ const k=chits.indexOf(f.text);if(myCatch){lastMine=!!items[k]&&mine.includes(items[k].id);removeAt(k)}else if(k>-1){chits.splice(k,1);items.splice(k,1)}render2();
  outFish={sp:f.sp,x:CX,y:70,s:2.2,dir:f.dir,ph:0};lastOut=f.text;
- $('pick').textContent='You caught: '+f.text;$('putback').hidden=false;
+ $('pick').textContent=(myCatch?'You':'Friend')+' caught: '+f.text;$('putback').hidden=!myCatch;
  busy=false;camFish=null;target=null;ui();
 }
-function startDraw(){
+function startDraw(want){
+ want=want&&want.sp?want:null;if(!col)myCatch=true;
  const s=fishes.filter(f=>f.mode=='swim');if(busy||!s.length)return;
+ if(col&&!want){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);mineEv.add(id);col.doc(id).set({text:s[Math.random()*s.length|0].text,at:Date.now(),c:true}).catch(fail);return}
  busy=true;outFish=null;$('pick').textContent='';$('putback').hidden=true;
- target=s[Math.random()*s.length|0];camFish=target;
+ target=want||s[Math.random()*s.length|0];camFish=target;
  if(reduced)beginExit(target,true);else stir=1.4;
  ui();
 }

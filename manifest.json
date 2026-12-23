@@ -5,8 +5,8 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#14503c",
- "theme_color": "#14503c",
+ "background_color": "#fbfcf7",
+ "theme_color": "#fbfcf7",
  "icons": [
   {
    "src": "icon-192.png",
@@ -20,5 +20,7 @@
    "type": "image/png",
    "purpose": "any maskable"
   }
- ]
+ ],
+ "description": "A shared fish jar: add ideas and catch one with friends.",
+ "id": "./"
 }
